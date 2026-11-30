@@ -3,87 +3,70 @@ import java.util.*;
 class Solution {
     public int[] solution(int[] fees, String[] records) {
 
-        // 입출차 확인 스택
-        Stack<String[]> stack1 = new Stack<>();
-        Stack<String[]> stack2 = new Stack<>();
-        
-        // 차량번호, 주차요금
-        HashMap<String, Integer> map = new HashMap<>();
-        
-        for(String str : records) {
-            String[] now = str.split(" ");
-            
-            String input = now[2];
-            
-            switch(input) {
+        // 차량번호별 입차 시간, 누적 주차 시간
+        HashMap<String, Integer> inTimeMap = new HashMap<>();
+        HashMap<String, Integer> totalTimeMap = new HashMap<>();
+
+        for (String record : records) {
+            String[] recordArr = record.split(" ");
+
+            String[] timeArr = recordArr[0].split(":");
+            int currentTime = Integer.parseInt(timeArr[0]) * 60
+                            + Integer.parseInt(timeArr[1]);
+
+            String carNum = recordArr[1];
+            String inOut = recordArr[2];
+
+            switch (inOut) {
                 case "IN":
-                    stack1.push(now);
+                    inTimeMap.put(carNum, currentTime);
                     break;
+
                 case "OUT":
-                    while(!stack1.isEmpty()) {
-                        String s[] = stack1.pop();
-                        
-                        // 차량번호가 같은 것 출차 후 요금 계산
-                        if(now[1].equals(s[1])) {
-                            String[] a = s[0].split(":");
-                            String[] b = now[0].split(":");
-                            
-                            int inTime = Integer.valueOf(a[0]) * 60 + Integer.valueOf(a[1]);
-                            int outTime = Integer.valueOf(b[0]) * 60 + Integer.valueOf(b[1]);
-                            // 누적 주차시간 계산
-                            int sumTime = outTime - inTime;
-                            
-                            map.put(now[1], map.getOrDefault(now[1], 0) + sumTime);
-                            
-                            // 다시 stack2 -> stack1
-                            while(!stack2.isEmpty()) {
-                                stack1.push(stack2.pop());
-                            }
-                            
-                            break;
-                        }else {
-                            stack2.push(s);
-                        }
-                    }
+                    // 입차 시간 조회 및 주차 시간 계산
+                    int inTime = inTimeMap.get(carNum);
+                    int parkingTime = currentTime - inTime;
+
+                    // 누적 주차 시간 저장
+                    totalTimeMap.put(carNum,
+                        totalTimeMap.getOrDefault(carNum, 0) + parkingTime);
+
+                    inTimeMap.remove(carNum);
+                    break;
             }
         }
-        
-        // 입차만 있는 경우 23:59 로 계산
-        while(!stack1.isEmpty()) {
-            String[] now = stack1.pop();
-            String[] a = now[0].split(":");
-            int[] b = new int[]{23, 59};
-            
-            int inTime = Integer.valueOf(a[0]) * 60 + Integer.valueOf(a[1]);
-            int outTime = b[0] * 60 + b[1];
-            // 누적 주차시간 계산
-            int sumTime = outTime - inTime;
 
-            map.put(now[1], map.getOrDefault(now[1], 0) + sumTime);
+        // 출차 기록이 없는 차량은 23:59 기준으로 계산
+        for (String carNum : inTimeMap.keySet()) {
+            int inTime = inTimeMap.get(carNum);
+            int parkingTime = (23 * 60 + 59) - inTime;
+
+            totalTimeMap.put(carNum,
+                totalTimeMap.getOrDefault(carNum, 0) + parkingTime);
         }
-        
-        // map 키 순 정렬 후 answer에 넣기
-        List<String> keys = new ArrayList<>(map.keySet());
-        Collections.sort(keys);
 
-        int[] answer = new int[map.size()];
-        
-        int i = 0;
-        for(String key : keys) {
-            
-            // 주차요금 계산
-            int sumFee = fees[1]; // 기본요금
+        // 차량번호 오름차순 정렬
+        List<String> carNumbers = new ArrayList<>(totalTimeMap.keySet());
+        Collections.sort(carNumbers);
 
-            double sumTime = map.get(key);
+        int[] answer = new int[totalTimeMap.size()];
+
+        int index = 0;
+        for (String carNum : carNumbers) {
+
+            // 기본요금
+            int totalFee = fees[1];
+
+            int totalTime = totalTimeMap.get(carNum);
+
             // 추가요금
-            if(sumTime > fees[0]) {
-                sumFee += (int) Math.ceil((sumTime - fees[0]) / fees[2]) * fees[3];
+            if (totalTime > fees[0]) {
+                totalFee += (int) Math.ceil((double) (totalTime - fees[0]) / fees[2]) * fees[3];
             }
-            
-            answer[i] = sumFee;
-            i++;
+
+            answer[index++] = totalFee;
         }
-        
+
         return answer;
     }
 }
