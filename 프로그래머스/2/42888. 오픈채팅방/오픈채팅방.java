@@ -24,7 +24,7 @@ class Solution {
             list.add(new String[]{uid, op});
         }
         
-        ArrayList<String> temp = new ArrayList<>();
+        ArrayList<String> answer = new ArrayList<>();
         
         for (String[] l : list) {
             String name = userMap.get(l[0]);
@@ -32,20 +32,14 @@ class Solution {
             
             switch(op) {
                 case "Enter":
-                    temp.add(name + "님이 들어왔습니다.");
+                    answer.add(name + "님이 들어왔습니다.");
                     break;
                 case "Leave":
-                    temp.add(name + "님이 나갔습니다.");
+                    answer.add(name + "님이 나갔습니다.");
                     break;
             }
         }
         
-        String[] answer = new String[temp.size()];
-        int i = 0;
-        for(String t : temp) {
-            answer[i++] = t;
-        }
-        
-        return answer;
+        return answer.toArray(new String[0]);
     }
 }
